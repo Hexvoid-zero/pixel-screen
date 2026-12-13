@@ -9,6 +9,12 @@
     <a href="https://github.com/Hexvoid-zero/pixel-screen/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Hexvoid-zero/pixel-screen?style=flat-square&amp;color=ef956d"></a>
   </p>
   <p>
+    <a href="https://github.com/Hexvoid-zero/pixel-screen/releases/latest/download/Pixel-Screen-Setup.exe"><img alt="Download for Windows x64" src="https://img.shields.io/badge/Download_for_Windows-x64-ffad85?style=for-the-badge&amp;labelColor=252830"></a>
+    &nbsp;
+    <a href="https://github.com/Hexvoid-zero/pixel-screen/releases/latest/download/Pixel-Screen-Portable.exe"><img alt="Download portable version" src="https://img.shields.io/badge/Portable_EXE-414653?style=for-the-badge"></a>
+  </p>
+  <p><a href="https://github.com/Hexvoid-zero/pixel-screen/releases/latest">Release notes and checksums</a></p>
+  <p>
     <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
     <a href="#controls">Controls</a> &nbsp;·&nbsp;
     <a href="#coding-agents">Coding agents</a> &nbsp;·&nbsp;
@@ -25,6 +31,13 @@ Pixel Screen floats above your open windows. Drag it to a spare corner, start a 
 
 ## Quick start
 
+**Windows x64** · [Download the installer](https://github.com/Hexvoid-zero/pixel-screen/releases/latest/download/Pixel-Screen-Setup.exe) and follow the setup wizard. Prefer to skip installation? Save the [portable executable](https://github.com/Hexvoid-zero/pixel-screen/releases/latest/download/Pixel-Screen-Portable.exe) in a folder of your choice and run it directly.
+
+Both builds are unsigned, so Windows may show an unknown publisher warning. The [release notes](https://github.com/Hexvoid-zero/pixel-screen/releases/latest) include SHA-256 checksums for both files.
+
+<details>
+<summary><strong>Run from source instead</strong></summary>
+
 Install [Git](https://git-scm.com/downloads) and [Node.js LTS](https://nodejs.org/) with npm, then run these commands in PowerShell.
 
 ```powershell
@@ -33,6 +46,8 @@ cd pixel-screen
 npm ci
 npm start
 ```
+
+</details>
 
 Look in the bottom-right corner of your desktop. Right-click the companion and choose **Settings** to pick a character. If the companion is hidden, click the monitor icon in the Windows notification area to bring it back.
 
@@ -91,6 +106,12 @@ The scripts use port 7842 by default. Set `COMNYANG_PORT` before running them if
 - The optional `uiohook-napi` module listens for system-wide typing and scrolling. The app uses keydown events to trigger animations without recording typed characters. Set `$env:COMNYANG_NO_HOOK = "1"` before `npm start` to skip the hook.
 - The status listener binds to `127.0.0.1`. Local programs can send commands without authentication. You can also write `thinking`, `done`, or `idle` to `agent-status.txt` in the user data directory.
 
+## Update on Windows
+
+If you installed Pixel Screen with the setup wizard, quit it from the tray and run the [latest installer](https://github.com/Hexvoid-zero/pixel-screen/releases/latest/download/Pixel-Screen-Setup.exe). Leave the existing folder selected. Click **Install**, then **Finish** to reopen Pixel Screen. Setup keeps your settings, notes and reminders.
+
+For a portable copy, quit the app and replace its executable with the [latest portable version](https://github.com/Hexvoid-zero/pixel-screen/releases/latest/download/Pixel-Screen-Portable.exe).
+
 ## Build for Windows
 
 Run these commands from a checkout with dependencies installed. Build output goes to `dist/`.
@@ -98,8 +119,11 @@ Run these commands from a checkout with dependencies installed. Build output goe
 | Command | Output |
 | --- | --- |
 | `npm run pack` | Unpacked application |
-| `npm run dist` | Portable Windows executable |
-| `npm run dist:installer` | NSIS setup wizard |
+| `npm run dist` | Both the installer and portable executable |
+| `npm run dist:installer` | `Pixel-Screen-<version>-setup.exe` for fresh installs and in-place updates |
+| `npm run dist:portable` | Versioned portable executable |
+
+For a new release, bump the version with `npm version patch --no-git-tag-version` and rebuild. Keep the application ID, NSIS GUID and product name stable so the installer can find earlier versions and the app can reuse its settings.
 
 The Electron main process lives in [src/main.js](src/main.js). The [canvas renderer](src/renderer/companion.js) draws the sprites, and [settings.html](src/renderer/settings.html) defines the popup. The [landing page](landing/index.html) includes a browser demo.
 

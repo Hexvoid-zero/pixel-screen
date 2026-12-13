@@ -1,7 +1,11 @@
 {
   "name": "pixel-screen",
   "productName": "Pixel Screen",
-  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Hexvoid-zero/pixel-screen.git"
+  },
+  "version": "0.2.0",
   "description": "A pixel art desktop companion with focus timers, reminders and coding agent reactions.",
   "main": "src/main.js",
   "author": "Pixel Screen Team",
@@ -9,7 +13,8 @@
   "scripts": {
     "start": "electron .",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder --win portable",
+    "dist": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable",
     "dist:installer": "electron-builder --win nsis"
   },
   "devDependencies": {
@@ -34,6 +39,7 @@
     "win": {
       "icon": "build/icon.ico",
       "target": [
+        "nsis",
         "portable"
       ]
     },
@@ -41,8 +47,11 @@
       "artifactName": "Pixel-Screen-${version}-portable.exe"
     },
     "nsis": {
+      "guid": "a2f788a7-63a6-579c-8bb9-667f3b7285cf",
+      "include": "build/installer.nsh",
       "oneClick": false,
       "perMachine": false,
+      "deleteAppDataOnUninstall": false,
       "allowToChangeInstallationDirectory": true,
       "artifactName": "Pixel-Screen-${version}-setup.exe"
     }
