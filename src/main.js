@@ -207,7 +207,7 @@ function createWindow() {
   win.once('ready-to-show', () => { if (!mascotHidden) win.showInactive(); broadcast('config', config); });
 }
 
-// ---- global cursor loop: eye tracking, petting, mouse-hunt speed, click-through toggle ----
+// ---- global cursor loop: eye tracking, petting, idle activity, click-through toggle ----
 function startCursorLoop() {
   if (cursorTimer) clearInterval(cursorTimer);
   cursorTimer = setInterval(() => {

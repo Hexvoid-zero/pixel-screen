@@ -56,10 +56,8 @@ let jumpStart = 0; const JUMP_MS = 760;
 let agentState = 'idle', agentLabel = 'Agent';
 let agentDoneStart = 0; const AGENT_DONE_MS = 1200;
 let perched = false;
-let huntUntil = 0;
 let lastScroll = -9999, paperLen = 0, paperTarget = 0;
-let dragging = false, grab = { x: 0, y: 0 }, lastDrag = { x: 0, y: 0, t: 0 };
-let dragVX = 0, dragVY = 0, shake = 0, lastVXSign = 0;
+let dragging = false, grab = { x: 0, y: 0 };
 let hearts = [], lastHeart = 0, steam = [], lastSteam = 0;
 let pomo = { running: false, phase: 'focus', remaining: 0 };
 let bubbleText = '', bubbleUntil = 0;
@@ -146,7 +144,6 @@ api.onMuelleAct((d) => {
       announce(provider ? `${provider} plan reset!` : 'AI plan reset!', true);
       break;
     case 'nervous':
-      shake = 0.85;
       burstSteam(3);
       announce(provider ? `${provider} over 90%!` : 'AI usage over 90%!', false);
       break;
@@ -168,7 +165,6 @@ api.onMuelleAct((d) => {
       announce('Energy saver on…', false);
       break;
     case 'battery_low':
-      shake = 0.9;
       burstSteam(2);
       announce('Battery low! ⚡', true);
       break;
@@ -178,7 +174,6 @@ api.onMuelleAct((d) => {
       announce('Battery 100% full! ✨', true);
       break;
     case 'offline':
-      shake = 0.7;
       burstSteam(2);
       announce('Offline…', false);
       break;
@@ -237,28 +232,20 @@ function chime() {
   } catch {}
 }
 
-// ---- drag (renderer moves the window; enables mochi + shake) ----
+// ---- drag the window using screen coordinates ----
 display.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return; // Only drag on left-click
   dragging = true; grab = { x: e.screenX, y: e.screenY }; // screen-space anchor → true delta
-  lastDrag = { x: e.screenX, y: e.screenY, t: performance.now() };
   display.classList.add('grabbing'); api.dragStart();
   if (actx && actx.state === 'suspended') actx.resume();
 });
 window.addEventListener('mousemove', (e) => {
   if (!dragging) return;
   api.dragMove(e.screenX - grab.x, e.screenY - grab.y);
-  const t = performance.now(), dt = Math.max(1, t - lastDrag.t);
-  dragVX = (e.screenX - lastDrag.x) / dt * 1000;
-  dragVY = (e.screenY - lastDrag.y) / dt * 1000;
-  const sign = Math.sign(dragVX);
-  if (sign && lastVXSign && sign !== lastVXSign && Math.abs(dragVX) > 300) shake = Math.min(1, shake + 0.55);
-  if (sign) lastVXSign = sign;
-  lastDrag = { x: e.screenX, y: e.screenY, t };
 });
 window.addEventListener('mouseup', () => {
   if (!dragging) return;
-  dragging = false; dragVX = 0; dragVY = 0; display.classList.remove('grabbing'); api.dragEnd();
+  dragging = false; display.classList.remove('grabbing'); api.dragEnd();
 });
 window.addEventListener('contextmenu', (e) => {
   e.preventDefault();
@@ -1960,16 +1947,12 @@ function frame(t) {
   else { hoverStart = 0; delighted = false; }
 
   const dist = Math.hypot(cursor.dx, cursor.dy);
-  // Mouse hunt: any fast cursor flick (anywhere on screen) prompts a quick reaction.
-  if (!dragging && cursor.speed > 850) { huntUntil = NOW + 550;  }
-  const hunting = NOW < huntUntil && !dragging && st < 0.05 && jp === 0;
 
   if (NOW - lastScroll > 220) paperTarget = Math.max(0, paperTarget - 2.5);
   paperLen += (paperTarget - paperLen) * 0.3;
   const scrolling = paperLen > 3 && !dragging && st < 0.05;
 
-  const typing = (NOW - lastType) < 450 && !dragging && !hunting && st < 0.05 && jp === 0;
-  shake = Math.max(0, shake - 0.045);
+  const typing = (NOW - lastType) < 450 && !dragging && st < 0.05 && jp === 0;
 
   // pupil (stepped to integers -> crisp)
   const mag = Math.max(dist, 60);
@@ -1978,7 +1961,7 @@ function frame(t) {
   pupil.x += (tx - pupil.x) * 0.35; pupil.y += (ty - pupil.y) * 0.35;
   pupil.x = Math.round(pupil.x * 2) / 2; pupil.y = Math.round(pupil.y * 2) / 2;
 
-  const blink = !delighted && st < 0.05 && jp === 0 && !hunting && agentState !== 'thinking' && (NOW % 4200) < 130;
+  const blink = !delighted && st < 0.05 && jp === 0 && agentState !== 'thinking' && (NOW % 4200) < 130;
 
   const sleeping = (NOW - lastActivity) > sleepAfterMs() && !dragging;
 
@@ -1989,7 +1972,6 @@ function frame(t) {
   else if (dragging) { face = 'lifted'; paws = 'dangle'; }
   else if (perched) { face = blink ? 'closed' : 'open'; paws = 'rest'; } // sitting on the text box
   else if (heat > 0.55) { face = 'overheat'; paws = 'drum'; }
-  else if (hunting) { face = 'hunt'; paws = 'tucked'; }
   else if (agentState === 'thinking') { face = 'thinking'; /* paw drawn in buildSprite */ }
   else if (delighted) { face = 'happy'; paws = typing ? 'drum' : 'rest'; }
   else if (scrolling) { face = blink ? 'closed' : 'open'; paws = 'paper'; }
@@ -2282,48 +2264,6 @@ function frame(t) {
   else if (char === 'vscode') pivotY = 47; // Center of the VS Code logo
   else if (char === 'codex') pivotY = 48; // Center of the Codex cloud
   else if (char === 'codewiki') pivotY = 47; // Center of the Code Wiki logo
-  if (dragging) {
-    // No scale change — just a subtle horizontal sway so it feels "held"
-    skew = Math.sin(NOW / 45) * shake * 0.14;
-    ox += Math.sin(NOW / 42) * shake * 3;
-  }
-  if (hunting) {
-      // Custom AI target acquisition lean
-      const lean = Math.max(-8, Math.min(8, cursor.dx / 22));
-      ox += lean;
-      if (char === 'claude' || char === 'claudecode') {
-        oy -= Math.abs(Math.sin(NOW / 100)) * 6; // bouncy hop
-        skew += Math.sin(NOW / 60) * 0.15;
-      } else if (char === 'chatgpt') {
-        oy += Math.sin(NOW / 80) * 3; // alert hover jitter
-      } else if (char === 'ollama') {
-        oy -= 2;
-        skew += Math.sign(cursor.dx) * 0.08;
-      } else if (char === 'copilot') {
-        oy += Math.sin(NOW / 100) * 2;
-      } else if (char === 'gemini') {
-        rotate = (NOW / 120) % (Math.PI * 2); // Rotate star on hunt
-        oy -= 4 + Math.sin(NOW / 80) * 3;
-      } else if (char === 'openclaw') {
-        oy += Math.sin(NOW / 60) * 1.5; // rapid floating jitter
-        skew += Math.sin(NOW / 40) * 0.05;
-      } else if (char === 'antigravity') {
-        oy += Math.sin(NOW / 120) * 2.2; // active float
-        skew += Math.sin(NOW / 80) * 0.12; // active tilt
-      } else if (char === 'perplexity') {
-        oy += Math.sin(NOW / 100) * 1.8; // active hover
-        skew += Math.sin(NOW / 70) * 0.08; // active tilt
-      } else if (char === 'vscode') {
-        oy += Math.sin(NOW / 120) * 1.5;
-        rotate = (NOW / 120) % (Math.PI * 2);
-      } else if (char === 'codex') {
-        oy += Math.sin(NOW / 100) * 1.8;
-        skew += Math.sin(NOW / 70) * 0.08;
-      } else if (char === 'codewiki') {
-        oy += Math.sin(NOW / 100) * 1.8;
-        skew += Math.sin(NOW / 70) * 0.08;
-      }
-  }
   if (heat > 0.4) ox += Math.sin(NOW / 28) * heat * 1.4;
 
   const ax = ANCHOR.gx * K, ay = pivotY * K;

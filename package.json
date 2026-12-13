@@ -5,7 +5,7 @@
     "type": "git",
     "url": "https://github.com/Hexvoid-zero/pixel-screen.git"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A pixel art desktop companion with focus timers, reminders and coding agent reactions.",
   "main": "src/main.js",
   "author": "Pixel Screen Team",
