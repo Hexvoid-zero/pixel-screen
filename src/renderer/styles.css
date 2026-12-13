@@ -1,0 +1,32 @@
+html, body {
+  margin: 0; width: 100%; height: 100%;
+  overflow: hidden; user-select: none;
+  font: 600 12px/1.35 "Segoe UI", sans-serif;
+}
+#stage {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px;
+}
+#sprite {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; image-rendering: pixelated; cursor: grab;
+}
+#sprite.grabbing { cursor: grabbing }
+.overlay {
+  z-index: 1; pointer-events: none; max-width: 100%; text-align: center;
+  box-sizing: border-box; overflow-wrap: anywhere;
+  padding: 5px 10px; background: #191c23; color: #fafafa;
+  border: 1px solid #444853; border-radius: 10px; box-shadow: 0 2px 4px #08090d42;
+}
+.overlay.hidden { display: none }
+#timer {
+  color: #ffbf9e; font-variant-numeric: tabular-nums;
+  pointer-events: auto; cursor: pointer; align-self: flex-end; white-space: pre;
+}
+#timer:hover { background: #36281f }
+#note { color: #352318; background: #ffdabf; border-color: #ffb18b }
+#bubble { animation: pop .18s ease-out }
+.size-small .overlay { font-size: 10px; padding: 3px 6px; border-radius: 7px }
+.size-medium .overlay { font-size: 11px }
+@keyframes pop { from { opacity: 0; transform: translateY(4px) scale(.95) } }
+@media (prefers-reduced-motion: reduce) { #bubble { animation: none } }

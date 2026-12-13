@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Pixel Screen — a pixel-art crew that lives on your desktop</title>
+  <meta name="description" content="Pixel Screen is a free, open-source pixel-art desktop pet and productivity sidekick. It watches your cursor, reacts as you type, runs Pomodoro timers, and reacts to your AI coding assistant." />
+  <meta name="theme-color" content="#0c0b10" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Pixel Screen" />
+  <meta property="og:title" content="Pixel Screen — a pixel-art crew that lives on your desktop" />
+  <meta property="og:description" content="An interactive, animated pixel-art desktop pet and productivity assistant that floats on your screen. Free &amp; MIT licensed." />
+  <meta property="og:url" content="https://github.com/Hexvoid-zero/pixel-screen" />
+  <meta name="twitter:card" content="summary" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- shared three.js instance for the lazy-loaded globe -->
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.183.2/+esm",
+      "three/": "https://cdn.jsdelivr.net/npm/three@0.183.2/"
+    } }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0c0b10;
+      --bg-2: #14121b;
+      --bg-3: #1b1826;
+      --line: #2a2538;
+      --ink: #ece8f4;
+      --muted: #9a93ad;
+      --orange: #d97757;
+      --orange-hi: #f0936f;
+      --cyan: #02fffd;
+      --pink: #ff6b8a;
+      --green: #50e488;
+      --display: 'Silkscreen', monospace;
+      --body: 'IBM Plex Mono', monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: 15px;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    ::selection { background: var(--orange); color: #1a0d06; }
+
+    /* faint pixel grid + vignette */
+    body::before {
+      content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    body::after {
+      content: ''; position: fixed; inset: 0; z-index: 50; pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 3px);
+      mix-blend-mode: multiply; opacity: .5;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
+    a { color: var(--orange-hi); }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--cyan); outline-offset: 3px;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+    canvas { image-rendering: pixelated; }
+
+    /* ---------- header ---------- */
+    header { padding-block: 20px; position: relative; z-index: 2; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+    .brand canvas { height: 26px; width: auto; }
+    .brand b { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .08em; }
+    .wm-p, .wm-s { -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .wm-p { background-image: linear-gradient(105deg, #ff2db8, #9457f4); }
+    .wm-s { background-image: linear-gradient(105deg, #3f95f4, #10ddf2); }
+    .gh {
+      font-family: var(--display); font-size: 11px; letter-spacing: .06em;
+      text-decoration: none; color: var(--ink);
+      border: 2px solid var(--line); padding: 9px 14px;
+      background: var(--bg-2);
+      box-shadow: 4px 4px 0 #000;
+      transition: transform .08s steps(2), box-shadow .08s steps(2), border-color .15s;
+    }
+    .gh:hover { border-color: var(--orange); transform: translate(-2px,-2px); box-shadow: 6px 6px 0 #000; }
+
+    /* ---------- hero ---------- */
+    .hero {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+      align-items: center; padding-block: 40px 56px; position: relative; z-index: 1;
+    }
+    .kicker {
+      font-family: var(--display); font-size: 11px; letter-spacing: .14em;
+      color: var(--cyan); margin: 0 0 14px;
+    }
+    .kicker::before { content: '▸ '; color: var(--orange); }
+    h1 {
+      font-family: var(--display); font-weight: 700;
+      font-size: clamp(26px, 4vw, 40px); line-height: 1.25;
+      margin: 0 0 18px; text-transform: uppercase;
+    }
+    h1 em { font-style: normal; color: var(--orange); text-shadow: 3px 3px 0 rgba(217,119,87,.25); }
+    .lede { color: var(--muted); margin: 0 0 26px; max-width: 46ch; }
+    .btns { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 30px; }
+    .btn {
+      font-family: var(--display); font-size: 12px; letter-spacing: .05em;
+      text-decoration: none; display: inline-block; padding: 13px 20px;
+      border: 2px solid; cursor: pointer;
+      box-shadow: 5px 5px 0 #000;
+      transition: transform .08s steps(2), box-shadow .08s steps(2);
+    }
+    .btn:hover { transform: translate(-2px,-2px); box-shadow: 7px 7px 0 #000; }
+    .btn:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 #000; }
+    .btn-orange { background: var(--orange); border-color: var(--orange-hi); color: #1a0d06; }
+    .btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+    .stats { display: flex; gap: 26px; flex-wrap: wrap; }
+    .stat b { font-family: var(--display); font-size: 17px; color: var(--ink); display: block; }
+    .stat span { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+
+    /* ---------- stage ---------- */
+    .stage {
+      background: var(--bg-2);
+      border: 2px solid var(--line);
+      box-shadow: 8px 8px 0 #000;
+      padding: 18px; position: relative;
+    }
+    .stage-bar {
+      display: flex; align-items: center; gap: 7px;
+      border-bottom: 2px solid var(--line); padding-bottom: 12px; margin-bottom: 6px;
+    }
+    .stage-bar i { width: 10px; height: 10px; display: block; }
+    .stage-bar i:nth-child(1) { background: var(--pink); }
+    .stage-bar i:nth-child(2) { background: #ffd166; }
+    .stage-bar i:nth-child(3) { background: var(--green); }
+    .stage-bar small { margin-left: auto; font-family: var(--display); font-size: 9px; color: var(--muted); letter-spacing: .1em; }
+    .pen {
+      position: relative; height: 250px;
+      display: grid; place-items: center;
+      cursor: crosshair; overflow: hidden;
+      background:
+        radial-gradient(420px 200px at 50% 110%, rgba(217,119,87,.10), transparent 65%);
+    }
+    #pet { height: 200px; width: auto; transition: transform .12s steps(3); }
+    #pet.bounce { transform: translateY(-14px); }
+    .floor { height: 2px; background: var(--line); margin: 0 8px; }
+    .status {
+      font-family: var(--display); font-size: 10px; letter-spacing: .08em;
+      color: var(--cyan); text-align: center; padding: 12px 0 4px; min-height: 30px;
+    }
+    .heat {
+      height: 6px; margin: 8px 8px 2px; background: var(--bg-3); border: 1px solid var(--line);
+    }
+    .heat i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), #ffd166 55%, var(--pink)); transition: width .2s; }
+    .actions { display: flex; gap: 8px; justify-content: center; padding-top: 12px; flex-wrap: wrap; }
+    .act {
+      font-family: var(--display); font-size: 10px; letter-spacing: .06em;
+      background: var(--bg-3); color: var(--ink); border: 2px solid var(--line);
+      padding: 8px 12px; cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+    .act:hover { border-color: var(--orange); color: var(--orange-hi); }
+
+    .dock { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+    .chip {
+      background: var(--bg-2); border: 2px solid var(--line); cursor: pointer;
+      padding: 8px 8px 5px; text-align: center; width: 90px;
+      transition: transform .08s steps(2), border-color .15s;
+    }
+    .chip:hover { transform: translateY(-3px); border-color: var(--muted); }
+    .chip.on { border-color: var(--orange); box-shadow: 4px 4px 0 #000; }
+    .chip canvas { height: 36px; width: auto; display: block; margin: 0 auto 5px; }
+    .chip span { font-family: var(--display); font-size: 8px; color: var(--muted); letter-spacing: .04em; display: block; }
+    .chip.on span { color: var(--orange-hi); }
+
+    /* comet-card 3D tilt (vanilla port of the CometCard React component) */
+    .comet { transform-style: preserve-3d; will-change: transform; }
+    .glare {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      mix-blend-mode: overlay; opacity: 0;
+    }
+
+    .heart, .zzz, .confetto { position: absolute; pointer-events: none; font-family: var(--display); z-index: 5; }
+    .heart { color: var(--pink); font-size: 18px; animation: rise 1.2s steps(12) forwards; }
+    .zzz { color: var(--muted); font-size: 13px; animation: rise 2.2s steps(16) forwards; }
+    .confetto { width: 6px; height: 6px; animation: fall 1.5s steps(14) forwards; }
+    @keyframes rise { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-70px); } }
+    @keyframes fall { from { opacity: 1; transform: translateY(-30px) rotate(0); } to { opacity: 0; transform: translateY(190px) rotate(200deg); } }
+
+    /* ---------- marquee ---------- */
+    .marquee {
+      border-top: 2px solid var(--line); border-bottom: 2px solid var(--line);
+      background: var(--bg-2); overflow: hidden; padding: 13px 0; white-space: nowrap;
+    }
+    .marquee div { display: inline-block; animation: slide 28s linear infinite; }
+    .marquee b {
+      font-family: var(--display); font-weight: 400; font-size: 11px; letter-spacing: .12em;
+      color: var(--muted); padding: 0 10px;
+    }
+    .marquee b::after { content: '✦'; color: var(--orange); padding-left: 20px; }
+    @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* ---------- sections ---------- */
+    section { padding-block: 68px; position: relative; z-index: 1; }
+    h2 {
+      font-family: var(--display); font-weight: 700; text-transform: uppercase;
+      font-size: clamp(19px, 2.6vw, 26px); margin: 0 0 8px; letter-spacing: .03em;
+    }
+    h2::before { content: '█ '; color: var(--orange); -webkit-text-stroke: 0; }
+    .sub { color: var(--muted); margin: 0 0 36px; }
+
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .card {
+      position: relative; overflow: hidden;
+      background: var(--bg-2); border: 2px solid var(--line); padding: 20px 18px;
+      transition: border-color .2s, box-shadow .1s steps(2);
+    }
+    .card:hover { box-shadow: 5px 5px 0 #000; border-color: var(--orange); }
+    .card canvas { height: 32px; width: 32px; margin-bottom: 12px; }
+    .card h3 { font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .06em; margin: 0 0 7px; text-transform: uppercase; }
+    .card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    /* ---------- globe (vanilla port of the Aceternity World component) ---------- */
+    .globe-wrap { position: relative; height: 520px; overflow: hidden; touch-action: pan-y; }
+    .globe-wrap canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    .globe-fade {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 150px; pointer-events: none;
+      background: linear-gradient(to bottom, transparent, var(--bg));
+    }
+    @media (max-width: 600px) { .globe-wrap { height: 340px; } }
+
+    /* ---------- install ---------- */
+    .term {
+      background: #0a0910; border: 2px solid var(--line); box-shadow: 8px 8px 0 #000;
+      max-width: 720px;
+    }
+    .term-bar {
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 2px solid var(--line); padding: 11px 14px;
+    }
+    .term-bar i { width: 9px; height: 9px; }
+    .term-bar i:nth-child(1) { background: var(--pink); }
+    .term-bar i:nth-child(2) { background: #ffd166; }
+    .term-bar i:nth-child(3) { background: var(--green); }
+    .term-bar small { margin-left: auto; font-family: var(--display); font-size: 9px; color: var(--muted); }
+    .term-body { padding: 18px 18px 22px; }
+    .cmd { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+    .cmd .ps1 { color: var(--green); user-select: none; }
+    .cmd code { color: var(--ink); flex: 1; font-size: 14px; word-break: break-all; }
+    .cmd .note { color: var(--muted); font-size: 12px; }
+    .copy {
+      background: none; border: 1px solid var(--line); color: var(--muted);
+      font-family: var(--display); font-size: 8px; padding: 4px 8px; cursor: pointer;
+      letter-spacing: .06em;
+    }
+    .copy:hover { color: var(--cyan); border-color: var(--cyan); }
+    .dist-note { margin-top: 18px; color: var(--muted); font-size: 13px; border-top: 1px dashed var(--line); padding-top: 14px; }
+    .dist-note code { color: var(--orange-hi); background: var(--bg-3); padding: 1px 6px; border: 1px solid var(--line); }
+
+    /* ---------- faq ---------- */
+    details {
+      border: 2px solid var(--line); background: var(--bg-2); margin-bottom: 10px;
+      max-width: 720px;
+    }
+    summary {
+      font-family: var(--display); font-size: 11px; letter-spacing: .05em;
+      padding: 14px 16px; cursor: pointer; list-style: none; text-transform: uppercase;
+    }
+    summary::before { content: '+ '; color: var(--orange); }
+    details[open] summary::before { content: '- '; color: var(--cyan); }
+    details p { margin: 0; padding: 0 16px 16px; color: var(--muted); font-size: 13px; }
+
+    /* ---------- lamp CTA (vanilla port of the LampContainer component) ---------- */
+    .lamp { position: relative; overflow: hidden; text-align: center; padding: 40px 24px 90px; }
+    .lamp-stage { position: relative; height: 150px; pointer-events: none; }
+
+    /* glowing-stars field (vanilla port of GlowingStarsBackgroundCard) */
+    .gs-field {
+      position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+      width: min(560px, 92%); height: 100%;
+      display: grid; grid-template-columns: repeat(18, 1fr); gap: 1px;
+    }
+    .gs-cell { position: relative; display: flex; align-items: center; justify-content: center; }
+    .gs-star {
+      width: 2px; height: 2px; border-radius: 50%; background: #4f4963;
+      position: relative; z-index: 2;
+      transition: transform 2s ease-in-out, background 2s ease-in-out;
+    }
+    .gs-star.on { transform: scale(2.4); background: #ffffff; }
+    .gs-glow {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 5px; height: 5px; border-radius: 50%; z-index: 1;
+      background: var(--cyan); filter: blur(1.5px);
+      box-shadow: 0 0 8px 2px rgba(2, 255, 253, .55);
+      opacity: 0; transition: opacity 2s ease-in-out;
+    }
+    .gs-glow.on { opacity: 1; }
+    .lamp-line {
+      position: absolute; left: 50%; top: 96px; transform: translateX(-50%);
+      height: 2px; width: 220px; background: var(--orange-hi);
+      box-shadow: 0 0 16px 3px rgba(217,119,87,.9), 0 0 50px 10px rgba(217,119,87,.45);
+      opacity: .55; transition: width .8s ease .3s, opacity .8s ease .3s;
+    }
+    .lamp-glow {
+      position: absolute; left: 50%; top: 116px; transform: translate(-50%, -50%);
+      width: 200px; height: 130px; border-radius: 50%;
+      background: var(--orange); filter: blur(55px); opacity: .22;
+      transition: width .8s ease .3s, opacity .8s ease .3s;
+    }
+    .lamp-cone-l, .lamp-cone-r {
+      position: absolute; top: 97px; width: 230px; height: 150px; opacity: 0;
+      transition: width .8s ease .3s, opacity .8s ease .3s;
+      -webkit-mask-image: linear-gradient(to bottom, white, transparent 85%);
+      mask-image: linear-gradient(to bottom, white, transparent 85%);
+    }
+    .lamp-cone-l { right: 50%; background: conic-gradient(from 70deg at center top, rgba(217,119,87,.55) 0deg, transparent 55deg); }
+    .lamp-cone-r { left: 50%; background: conic-gradient(from 290deg at center top, transparent 305deg, rgba(217,119,87,.55) 360deg); }
+    .lamp-title {
+      font-family: var(--display); font-weight: 700; text-transform: uppercase;
+      font-size: clamp(22px, 3.4vw, 34px); line-height: 1.3; margin: 26px 0 30px;
+      background: linear-gradient(135deg, #ffffff 20%, var(--orange-hi) 60%, var(--muted));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      transform: translateY(56px); opacity: .35;
+      transition: transform .8s ease .3s, opacity .8s ease .3s;
+    }
+    .lamp-title::before { content: none; }
+    .lamp.lit .lamp-line { width: 460px; opacity: 1; }
+    .lamp.lit .lamp-glow { width: 430px; opacity: .45; }
+    .lamp.lit .lamp-cone-l, .lamp.lit .lamp-cone-r { width: 460px; opacity: 1; }
+    .lamp.lit .lamp-title { transform: none; opacity: 1; }
+
+    /* ---------- hover-border-gradient button (vanilla port) ---------- */
+    @property --hbg-a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+    .hbg {
+      position: relative; display: inline-block; padding: 2px; border-radius: 10px;
+      overflow: hidden; text-decoration: none; background: rgba(255,255,255,.14);
+    }
+    .hbg-beam {
+      position: absolute; inset: 0; border-radius: inherit; filter: blur(2px);
+      background: conic-gradient(from var(--hbg-a), transparent 0turn, transparent .70turn, rgba(255,255,255,.95) .82turn, transparent .94turn);
+      animation: hbgspin 4s linear infinite;
+      transition: filter .5s;
+    }
+    @keyframes hbgspin { to { --hbg-a: 360deg; } }
+    .hbg:hover .hbg-beam {
+      background: radial-gradient(75% 180% at 50% 50%, var(--orange) 0%, rgba(255,255,255,0) 100%);
+      animation: none; filter: blur(5px);
+    }
+    .hbg-inner {
+      position: relative; z-index: 1; display: flex; gap: 12px; align-items: center;
+      background: #0c0b10; border-radius: 8px; padding: 15px 26px;
+      font-family: var(--display); font-size: 13px; letter-spacing: .06em; color: var(--ink);
+      transition: background .5s;
+    }
+    .hbg:hover .hbg-inner { background: #16131e; }
+    .hbg-inner canvas { height: 22px; width: auto; }
+    @media (prefers-reduced-motion: reduce) { .hbg-beam { animation: none; } }
+
+    footer {
+      border-top: 2px solid var(--line); padding: 34px 0 60px;
+      color: var(--muted); font-size: 13px; position: relative; z-index: 1;
+    }
+    .foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .hero { grid-template-columns: 1fr; gap: 30px; }
+    }
+    @media (max-width: 520px) {
+      .grid { grid-template-columns: 1fr; }
+      #pet { height: 160px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="wrap">
+    <nav class="nav">
+      <a class="brand" href="#top" aria-label="Pixel Screen home">
+        <canvas id="logo" aria-hidden="true"></canvas>
+        <b><span class="wm-p">PIXEL</span><span class="wm-s">SCREEN</span></b>
+      </a>
+      <a class="gh" href="https://github.com/Hexvoid-zero/pixel-screen" target="_blank" rel="noopener">★ GITHUB</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="wrap hero">
+      <div>
+        <p class="kicker">FREE · OPEN SOURCE · ELECTRON</p>
+        <h1>A pixel-art crew that <em>lives on your screen</em></h1>
+        <p class="lede">
+          Pixel Screen is a tiny always-on-top desktop pet and productivity sidekick.
+          It watches your cursor, reacts as you type,
+          runs Pomodoro timers — and reacts while your AI coding assistant thinks.
+        </p>
+        <div class="btns">
+          <a class="btn btn-orange" href="#install">▼ INSTALL</a>
+          <a class="btn btn-ghost" href="https://github.com/Hexvoid-zero/pixel-screen" target="_blank" rel="noopener">VIEW SOURCE</a>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>15+</b><span>behaviors</span></div>
+          <div class="stat"><b>12</b><span>characters</span></div>
+          <div class="stat"><b>60×80</b><span>pixels of pet</span></div>
+          <div class="stat"><b>$0</b><span>MIT licensed</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="stage">
+          <div class="stage-bar"><i></i><i></i><i></i><small>PIXEL SCREEN — DEMO</small></div>
+          <div class="pen" id="pen">
+            <canvas id="pet" aria-label="Interactive pixel-art mascot. It follows your cursor."></canvas>
+          </div>
+          <div class="floor"></div>
+          <div class="heat" title="typing heat"><i id="heatbar"></i></div>
+          <div class="status" id="status">BOOTING…</div>
+          <div class="actions">
+            <button class="act" id="actPet">♥ PET</button>
+            <button class="act" id="actParty">✦ PARTY</button>
+            <button class="act" id="actNap">☾ NAP</button>
+          </div>
+        </div>
+        <div class="dock" id="dock" role="tablist" aria-label="Choose a mascot"></div>
+      </div>
+    </div>
+
+    <div class="marquee" aria-hidden="true"><div id="ticker"></div></div>
+
+    <section class="wrap" id="features">
+      <h2>A companion for your workday.</h2>
+      <p class="sub">Every behavior runs in a transparent, click-through window — the apps underneath stay fully usable.</p>
+      <div class="grid" id="cards"></div>
+    </section>
+
+    <section class="wrap" id="world">
+      <h2>A world of pixels</h2>
+      <p class="sub">Drag the globe to explore the animated routes.</p>
+      <div class="globe-wrap">
+        <canvas id="globeCanvas" aria-label="Rotating 3D globe with animated arcs between cities"></canvas>
+        <div class="globe-fade" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="wrap" id="install">
+      <h2>Run from source</h2>
+      <p class="sub">On Windows, install Git and Node.js with npm first.</p>
+      <div class="term">
+        <div class="term-bar"><i></i><i></i><i></i><small>TERMINAL</small></div>
+        <div class="term-body" id="termbody">
+          <div class="cmd"><span class="ps1">$</span><code>git clone https://github.com/Hexvoid-zero/pixel-screen.git</code><button class="copy">COPY</button></div>
+          <div class="cmd"><span class="ps1">$</span><code>cd pixel-screen</code><button class="copy">COPY</button></div>
+          <div class="cmd"><span class="ps1">$</span><code>npm ci</code><button class="copy">COPY</button></div>
+          <div class="cmd"><span class="ps1">$</span><code>npm start</code><button class="copy">COPY</button></div>
+          <div class="cmd"><span class="note"># the pet appears in a corner — right-click the tray icon to customize</span></div>
+        </div>
+      </div>
+      <p class="dist-note">
+        Want a standalone Windows build? <code>npm run dist</code> makes a portable .exe,
+        <code>npm run dist:installer</code> makes a setup wizard.
+      </p>
+    </section>
+
+    <section class="wrap" id="faq">
+      <h2>Good to know</h2>
+      <p class="sub">Short answers to the usual questions.</p>
+      <details open>
+        <summary>Is it really free?</summary>
+        <p>Yes. Pixel Screen is open source under the MIT license. Clone it, fork it, design your own companion.</p>
+      </details>
+      <details>
+        <summary>Will it slow my machine down?</summary>
+        <p>It's a single small window rendering a 60×80 sprite on a canvas. The local agent listener runs while the app is open.</p>
+      </details>
+      <details>
+        <summary>Does it block my clicks?</summary>
+        <p>Clicks outside the companion and its timer pass through to your apps. Drag the companion to move it.</p>
+      </details>
+      <details>
+        <summary>What's the AI assistant integration?</summary>
+        <p>Connect Claude Code from the tray menu or send a local request to /thinking and /done. Your companion reacts when a task starts and finishes.</p>
+      </details>
+    </section>
+
+    <section class="lamp" id="get" aria-label="Get Pixel Screen">
+      <div class="lamp-stage" aria-hidden="true">
+        <div class="gs-field"></div>
+        <div class="lamp-cone-l"></div>
+        <div class="lamp-cone-r"></div>
+        <div class="lamp-glow"></div>
+        <div class="lamp-line"></div>
+      </div>
+      <h2 class="lamp-title">PUT A TINY CREW<br>ON YOUR SCREEN</h2>
+      <a class="hbg" href="https://github.com/Hexvoid-zero/pixel-screen" target="_blank" rel="noopener">
+        <span class="hbg-beam" aria-hidden="true"></span>
+        <span class="hbg-inner"><canvas id="lampLogo" aria-hidden="true"></canvas>GET PIXEL SCREEN</span>
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <span>PIXEL_SCREEN · MIT licensed · made with ♥ and 60×80 pixels</span>
+      <a href="https://github.com/Hexvoid-zero/pixel-screen" target="_blank" rel="noopener">github.com/Hexvoid-zero/pixel-screen</a>
+    </div>
+  </footer>
+
+  <script>
+  'use strict';
+  
+  
+  // Previews captured from the desktop renderer.
+  const MASCOTS = {};
+  let refreshDock;
+  const labels = {
+    claudecode: 'Claude Code',
+    claude: 'Claude',
+    chatgpt: 'ChatGPT',
+    ollama: 'Ollama',
+    copilot: 'GitHub Copilot',
+    gemini: 'Gemini',
+    openclaw: 'OpenClaw',
+    antigravity: 'Antigravity',
+    perplexity: 'Perplexity',
+    vscode: 'VS Code',
+    codex: 'Codex',
+    codewiki: 'Code Wiki',
+  };
+  for (const [id, name] of Object.entries(labels)) {
+    const image = new Image();
+    image.onload = () => refreshDock?.();
+    image.src = 'companions/' + id + '.png';
+    MASCOTS[id] = {
+      name, w: 196, h: 180,
+      draw(ctx) {
+        if (!image.naturalWidth) return;
+        const scale = Math.min(192 / image.naturalWidth, 174 / image.naturalHeight);
+        const w = Math.round(image.naturalWidth * scale), h = Math.round(image.naturalHeight * scale);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(image, Math.round((196-w)/2), Math.round((180-h)/2), w, h);
+      }
+    };
+  }
+
+  const state = {
+    pupil: { x: 0, y: 0 },          // smoothed pupil offset, grid px
+    target: { x: 0, y: 0 },
+    happyUntil: 0,
+    napping: false,
+    lastActive: performance.now(),
+    keyTimes: [],
+    heat: 0,
+    hover: false,
+  };
+
+  /* ============================================================
+     Comet tilt engine — vanilla port of the CometCard component:
+     spring-smoothed rotateX/rotateY + translate, cursor-tracking
+     glare (radial gradient, overlay blend), hover scale lift.
+     ============================================================ */
+  const comets = [];
+  const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function makeComet(el, { rotateDepth = 10, translateDepth = 6, hoverScale = 1.03 } = {}) {
+    if (REDUCED) return;
+    const glare = document.createElement('div');
+    glare.className = 'glare';
+    el.classList.add('comet');
+    el.appendChild(glare);
+    const s = { rx: 0, ry: 0, tx: 0, ty: 0, sc: 1, gx: 50, gy: 50, go: 0,
+                Trx: 0, Try: 0, Ttx: 0, Tty: 0, Tsc: 1, Tgx: 50, Tgy: 50, Tgo: 0 };
+    el.addEventListener('mousemove', (e) => {
+      const r = el.getBoundingClientRect();
+      const xp = (e.clientX - r.left) / r.width - 0.5;
+      const yp = (e.clientY - r.top) / r.height - 0.5;
+      s.Trx = -yp * 2 * rotateDepth; s.Try = xp * 2 * rotateDepth;
+      s.Ttx = xp * 2 * translateDepth; s.Tty = -yp * 2 * translateDepth;
+      s.Tsc = hoverScale;
+      s.Tgx = (xp + 0.5) * 100; s.Tgy = (yp + 0.5) * 100; s.Tgo = 0.5;
+    });
+    el.addEventListener('mouseleave', () => {
+      s.Trx = 0; s.Try = 0; s.Ttx = 0; s.Tty = 0; s.Tsc = 1;
+      s.Tgx = 50; s.Tgy = 50; s.Tgo = 0;
+    });
+    comets.push({ el, glare, s });
+  }
+  function cometTick() {
+    for (const { el, glare, s } of comets) {
+      const k = 0.14; // spring smoothing
+      s.rx += (s.Trx - s.rx) * k; s.ry += (s.Try - s.ry) * k;
+      s.tx += (s.Ttx - s.tx) * k; s.ty += (s.Tty - s.ty) * k;
+      s.sc += (s.Tsc - s.sc) * k;
+      s.gx += (s.Tgx - s.gx) * k; s.gy += (s.Tgy - s.gy) * k;
+      s.go += (s.Tgo - s.go) * 0.1;
+      el.style.transform = 'perspective(900px) rotateX(' + s.rx.toFixed(2) + 'deg) rotateY(' + s.ry.toFixed(2) +
+        'deg) translate3d(' + s.tx.toFixed(1) + 'px,' + s.ty.toFixed(1) + 'px,0) scale(' + s.sc.toFixed(3) + ')';
+      if (s.go > 0.005) {
+        glare.style.opacity = s.go.toFixed(3);
+        glare.style.background = 'radial-gradient(circle at ' + s.gx.toFixed(1) + '% ' + s.gy.toFixed(1) +
+          '%, rgba(255,255,255,0.9) 10%, rgba(255,255,255,0.75) 20%, rgba(255,255,255,0) 80%)';
+      } else {
+        glare.style.opacity = '0';
+      }
+    }
+  }
+
+  /* ---------- hero canvas ---------- */
+  const pet = document.getElementById('pet');
+  const pctx = pet.getContext('2d');
+  const pen = document.getElementById('pen');
+  const statusEl = document.getElementById('status');
+  const heatbar = document.getElementById('heatbar');
+  let current = 'claudecode';
+  const BOB_PAD = 3; // headroom rows for the typing bob
+
+  function setMascot(id) {
+    current = id;
+    const m = MASCOTS[id];
+    pet.width = m.w;
+    pet.height = m.h + BOB_PAD * 2;
+    document.querySelectorAll('.chip').forEach((c) => {
+      const on = c.dataset.id === id;
+      c.classList.toggle('on', on);
+      c.setAttribute('aria-selected', on);
+    });
+  }
+
+  function face(now) {
+    if (state.napping) return 'sleep';
+    if (state.hover || now < state.happyUntil) return 'happy';
+    if (now - state.lastActive > 30000) return 'sleep';
+    return 'idle';
+  }
+
+  let lastStatus = '';
+  function setStatus(s) {
+    if (s !== lastStatus) { statusEl.textContent = s; lastStatus = s; }
+  }
+
+  function frame(t) {
+    const m = MASCOTS[current];
+    state.pupil.x += (state.target.x - state.pupil.x) * 0.18;
+    state.pupil.y += (state.target.y - state.pupil.y) * 0.18;
+
+    state.keyTimes = state.keyTimes.filter((k) => t - k < 1000);
+    const targetHeat = Math.max(0, Math.min(1, (state.keyTimes.length - 4) / 8));
+    state.heat += (targetHeat - state.heat) * 0.06;
+    heatbar.style.width = (state.heat * 100).toFixed(0) + '%';
+
+    const f = face(t);
+    pctx.clearRect(0, 0, pet.width, pet.height);
+    pctx.save();
+    const breathe = Math.round(Math.sin(t / 600) * 1);
+    const bob = state.heat > 0.04 ? Math.round(Math.sin(t / (140 - state.heat * 80)) * 2) : breathe;
+    pctx.translate(0, BOB_PAD + bob);
+    m.draw(pctx, f, t);
+    // overheat flush
+    if (state.heat > 0.45) {
+      pctx.globalCompositeOperation = 'source-atop';
+      pctx.fillStyle = 'rgba(255,60,40,' + ((state.heat - 0.45) * 0.6).toFixed(2) + ')';
+      pctx.fillRect(0, -BOB_PAD - 4, pet.width, pet.height + 8);
+    }
+    pctx.restore();
+
+    if (state.napping || f === 'sleep') setStatus('ZZZ… (CLICK TO WAKE)');
+    else if (state.heat > 0.65) setStatus('!! OVERHEATING — TYPE SLOWER !!');
+    else if (state.heat > 0.04) setStatus('TYPING DETECTED');
+    else if (f === 'happy') setStatus('HELLO ♥');
+    else setStatus(m.name.toUpperCase() + ' IS READY');
+
+    cometTick();
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- interactions ---------- */
+  window.addEventListener('mousemove', (e) => {
+    const r = pet.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    const mlen = Math.max(Math.hypot(dx, dy), 100);
+    state.target.x = Math.max(-1.5, Math.min(1.5, (dx / mlen) * 1.8));
+    state.target.y = Math.max(-1.5, Math.min(1.5, (dy / mlen) * 1.8));
+    state.lastActive = performance.now();
+    state.napping = false;
+  });
+
+  function spawn(cls, txt, x, y, color) {
+    const el = document.createElement('span');
+    el.className = cls;
+    if (txt) el.textContent = txt;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    if (color) el.style.background = color;
+    pen.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+  function heartsBurst(n) {
+    const w = pen.clientWidth, h = pen.clientHeight;
+    for (let i = 0; i < n; i++) {
+      setTimeout(() => spawn('heart', '♥', w / 2 + (Math.random() * 120 - 60), h / 2 + (Math.random() * 40 - 40)), i * 90);
+    }
+  }
+  function doPet() {
+    state.happyUntil = performance.now() + 1600;
+    state.napping = false;
+    state.lastActive = performance.now();
+    heartsBurst(5);
+    pet.classList.add('bounce');
+    setTimeout(() => pet.classList.remove('bounce'), 140);
+  }
+
+  pen.addEventListener('click', doPet);
+  pen.addEventListener('mouseenter', () => { state.hover = true; });
+  pen.addEventListener('mouseleave', () => { state.hover = false; });
+  document.getElementById('actPet').addEventListener('click', doPet);
+  document.getElementById('actParty').addEventListener('click', () => {
+    state.happyUntil = performance.now() + 2500;
+    state.napping = false;
+    const w = pen.clientWidth;
+    const colors = ['#d97757', '#02fffd', '#ff6b8a', '#50e488', '#ffd166', '#568adf'];
+    for (let i = 0; i < 36; i++) {
+      setTimeout(() => spawn('confetto', '', Math.random() * w, 0, colors[i % colors.length]), i * 35);
+    }
+  });
+  document.getElementById('actNap').addEventListener('click', () => {
+    state.napping = !state.napping;
+    if (state.napping) {
+      const zz = () => {
+        if (!state.napping) return;
+        spawn('zzz', 'z', pen.clientWidth / 2 + 40 + Math.random() * 20, 60);
+        setTimeout(zz, 1400);
+      };
+      zz();
+    } else {
+      state.lastActive = performance.now();
+    }
+  });
+
+  // typing anywhere (except real inputs) feeds the heat meter
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.closest && e.target.closest('input, textarea')) return;
+    state.keyTimes.push(performance.now());
+    state.lastActive = performance.now();
+    state.napping = false;
+  });
+
+  /* ---------- dock ---------- */
+  const dock = document.getElementById('dock');
+  const dockRedraw = [];
+  Object.entries(MASCOTS).forEach(([id, m]) => {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.dataset.id = id;
+    chip.setAttribute('role', 'tab');
+    chip.setAttribute('aria-label', 'Switch mascot to ' + m.name);
+    const cv = document.createElement('canvas');
+    cv.width = m.w; cv.height = m.h;
+    const label = document.createElement('span');
+    label.textContent = m.name;
+    chip.append(cv, label);
+    chip.addEventListener('click', () => { setMascot(id); doPet(); });
+    dock.appendChild(chip);
+    const cctx = cv.getContext('2d');
+    const redraw = () => { cctx.clearRect(0, 0, cv.width, cv.height); m.draw(cctx, 'idle', 0); };
+    dockRedraw.push(redraw); redraw();
+  });
+  refreshDock = () => dockRedraw.forEach((r) => r());
+
+  /* ---------- logo: pixel monitor (matches app icon, transparent bg) ---------- */
+  // Keep in sync with tools/make-icon.js
+  // Gradient "PixelScreen" monitor: magenta->cyan screen dissolving into
+  // flying pixels on the left. Grid 36x24. Keep in sync with tools/make-icon.js
+  const LOGO_RAMP = ['#ff2db8', '#ec38cc', '#c447e8', '#9457f4', '#6472f8', '#3f95f4', '#22bdf2', '#10ddf2'];
+  const LOGO_LIGHT = ['#ff9adc', '#f5a0e4', '#dfa5f3', '#c4aaf9', '#aab9fb', '#9ccaf9', '#8fdef8', '#87eef8'];
+  function drawMonitorLogo(ctx) {
+    const P = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); };
+    const ri = (x) => Math.max(0, Math.min(7, Math.floor(((x - 4) / 31) * 8)));
+    const ramp = (x) => LOGO_RAMP[ri(x)];
+    // frame (left edge dissolves with the pixels)
+    for (let x = 6; x <= 34; x++) { if (x > 8 || x % 2 === 0) P(x, 2, ramp(x)); if (x > 8 || (x + 1) % 2 === 0) P(x, 19, ramp(x)); }
+    for (let y = 3; y <= 18; y++) { P(35, y, ramp(35)); }
+    // screen: gradient bands, checker-dissolving toward the left
+    for (let y = 4; y <= 17; y++) {
+      for (let x = 5; x <= 33; x++) {
+        const solid = x >= 13 || (x >= 10 ? (x + y) % 3 !== 0 : x >= 7 ? (x + y) % 2 === 0 : (x + y) % 3 === 0);
+        if (!solid) continue;
+        // glossy diagonal shine band
+        const c = (x - y >= 12 && x - y <= 14) ? LOGO_LIGHT[ri(x)] : ramp(x);
+        P(x, y, c);
+      }
+    }
+    // pixels flying off to the left
+    [[3, 4], [1, 6], [4, 8], [2, 10], [0, 12], [3, 13], [1, 16], [4, 17]].forEach(([x, y], i) => P(x, y, LOGO_RAMP[i % 3]));
+    // neck + elliptical base, carrying the gradient
+    P(19, 20, '#9457f4'); P(20, 20, '#8fdef8'); P(21, 20, '#6472f8');
+    for (let x = 12; x <= 28; x++) P(x, 21, LOGO_RAMP[Math.max(0, Math.min(7, Math.floor(((x - 12) / 16) * 8)))]);
+    for (let x = 15; x <= 25; x++) P(x, 22, x >= 19 && x <= 21 ? '#e8f7ff' : LOGO_LIGHT[Math.max(0, Math.min(7, Math.floor(((x - 15) / 10) * 8)))]);
+    for (let x = 17; x <= 23; x++) P(x, 23, LOGO_RAMP[Math.max(0, Math.min(7, Math.floor(((x - 17) / 6) * 8)))]);
+  }
+  (() => {
+    const lg = document.getElementById('logo');
+    lg.width = 36; lg.height = 24;
+    drawMonitorLogo(lg.getContext('2d'));
+    // favicon from the same art (transparent background)
+    const fav = document.createElement('canvas');
+    fav.width = 36; fav.height = 36;
+    const fctx = fav.getContext('2d');
+    fctx.translate(0, 6);
+    drawMonitorLogo(fctx);
+    const link = document.createElement('link');
+    link.rel = 'icon';
+    link.type = 'image/png';
+    link.href = fav.toDataURL('image/png');
+    document.head.appendChild(link);
+  })();
+
+  /* ---------- lamp CTA: light up on scroll + button logo ---------- */
+  (() => {
+    const ll = document.getElementById('lampLogo');
+    ll.width = 36; ll.height = 24;
+    drawMonitorLogo(ll.getContext('2d'));
+    const lamp = document.querySelector('.lamp');
+    if (REDUCED) { lamp.classList.add('lit'); return; }
+    new IntersectionObserver((entries, obs) => {
+      if (entries.some((e) => e.isIntersecting)) { lamp.classList.add('lit'); obs.disconnect(); }
+    }, { threshold: 0.35 }).observe(lamp);
+  })();
+
+  /* ---------- glowing stars field in the lamp section ---------- */
+  (() => {
+    const field = document.querySelector('.gs-field');
+    const lamp = document.querySelector('.lamp');
+    const STARS = 108;
+    const els = [];
+    for (let i = 0; i < STARS; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'gs-cell';
+      const star = document.createElement('i');
+      star.className = 'gs-star';
+      const glow = document.createElement('i');
+      glow.className = 'gs-glow';
+      cell.append(star, glow);
+      field.appendChild(cell);
+      els.push({ star, glow });
+    }
+    if (REDUCED) return;
+    let hover = false;
+    let glowSet = [];
+    function apply() {
+      els.forEach(({ star, glow }, i) => {
+        const on = hover || glowSet.includes(i);
+        const d = (hover ? i * 0.01 : (i % 10) * 0.1) + 's';
+        star.style.transitionDelay = d;
+        glow.style.transitionDelay = d;
+        star.classList.toggle('on', on);
+        glow.classList.toggle('on', on);
+      });
+    }
+    setInterval(() => {
+      if (hover) return;
+      glowSet = Array.from({ length: 5 }, () => Math.floor(Math.random() * STARS));
+      apply();
+    }, 3000);
+    lamp.addEventListener('mouseenter', () => { hover = true; apply(); });
+    lamp.addEventListener('mouseleave', () => { hover = false; apply(); });
+  })();
+
+  /* ---------- 3D globe: lazy vanilla port of the Aceternity World component ---------- */
+  (() => {
+    const sec = document.getElementById('world');
+    const wrap = sec.querySelector('.globe-wrap');
+    if (REDUCED) { wrap.style.display = 'none'; return; }
+    // [order, startLat, startLng, endLat, endLng, arcAlt] — the component's sample arcs
+    const ARCS = [
+      [1,-19.89,-43.95,-22.91,-43.17,.1],[1,28.61,77.21,3.14,101.69,.2],[1,-19.89,-43.95,-1.3,36.85,.5],
+      [2,1.35,103.82,35.68,139.65,.2],[2,51.51,-.13,3.14,101.69,.3],[2,-15.79,-47.91,36.16,-115.12,.3],
+      [3,-33.87,151.21,22.32,114.17,.3],[3,21.31,-157.86,40.71,-74.01,.3],[3,-6.21,106.85,51.51,-.13,.3],
+      [4,11.99,8.57,-15.6,-56.06,.5],[4,-34.6,-58.38,22.32,114.17,.7],[4,51.51,-.13,48.86,-2.35,.1],
+      [5,14.6,120.98,51.51,-.13,.3],[5,1.35,103.82,-33.87,151.21,.2],[5,34.05,-118.24,48.86,-2.35,.2],
+      [6,-15.43,28.32,1.09,-63.35,.7],[6,37.57,126.98,35.68,139.65,.1],[6,22.32,114.17,51.51,-.13,.3],
+      [7,-19.89,-43.95,-15.6,-56.06,.1],[7,48.86,-2.35,52.52,13.41,.1],[7,52.52,13.41,34.05,-118.24,.2],
+      [8,-8.83,13.26,-33.94,18.44,.2],[8,49.28,-123.12,52.37,4.9,.2],[8,1.35,103.82,40.71,-74.01,.5],
+      [9,51.51,-.13,34.05,-118.24,.2],[9,22.32,114.17,-22.91,-43.17,.7],[9,1.35,103.82,-34.6,-58.38,.5],
+      [10,-22.91,-43.17,28.61,77.21,.7],[10,34.05,-118.24,31.23,121.47,.3],[10,-6.21,106.85,52.37,4.9,.3],
+      [11,41.9,12.5,34.05,-118.24,.2],[11,-6.21,106.85,31.23,121.47,.2],[11,22.32,114.17,1.35,103.82,.2],
+      [12,34.05,-118.24,37.77,-122.42,.1],[12,35.68,139.65,22.32,114.17,.2],[12,22.32,114.17,34.05,-118.24,.3],
+      [13,52.52,13.41,22.32,114.17,.3],[13,11.99,8.57,35.68,139.65,.3],[13,-22.91,-43.17,-34.6,-58.38,.1],
+      [14,-33.94,18.44,21.4,39.88,.3],
+    ];
+    const COLORS = ['#10ddf2', '#ff2db8', '#9457f4']; // brand: cyan / magenta / violet
+    let started = false;
+    async function initGlobe() {
+      started = true;
+      const fetchCountries = async () => {
+        const urls = [
+          'https://globe.gl/example/datasets/ne_110m_admin_0_countries.geojson',
+          'https://raw.githubusercontent.com/vasturiano/three-globe/master/example/country-polygons/ne_110m_admin_0_countries.geojson',
+          'https://unpkg.com/three-globe/example/country-polygons/ne_110m_admin_0_countries.geojson',
+        ];
+        for (const u of urls) {
+          try { const r = await fetch(u); if (r.ok) return await r.json(); } catch (e) { /* try next host */ }
+        }
+        throw new Error('countries dataset unavailable');
+      };
+      const [THREE, TG, countries] = await Promise.all([
+        import('three'),
+        import('https://cdn.jsdelivr.net/npm/three-globe@2/+esm'),
+        fetchCountries(),
+      ]);
+      const ThreeGlobe = TG.default;
+      const W = wrap.clientWidth, H = wrap.clientHeight;
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('globeCanvas'), antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(W, H);
+      renderer.setClearColor(0x000000, 0);
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0xffffff, 400, 2000);
+      const camera = new THREE.PerspectiveCamera(50, W / H, 180, 1800);
+      camera.position.z = 300;
+      scene.add(new THREE.AmbientLight(new THREE.Color('#10ddf2'), 0.6));
+      const d1 = new THREE.DirectionalLight(0xffffff); d1.position.set(-400, 100, 400); scene.add(d1);
+      const d2 = new THREE.DirectionalLight(0xffffff); d2.position.set(-200, 500, 200); scene.add(d2);
+      const pl = new THREE.PointLight(0xffffff, 0.8); pl.position.set(-200, 500, 200); scene.add(pl);
+
+      const arcs = ARCS.map((a) => ({ order: a[0], startLat: a[1], startLng: a[2], endLat: a[3], endLng: a[4], arcAlt: a[5], color: COLORS[Math.floor(Math.random() * COLORS.length)] }));
+      const pts = [];
+      arcs.forEach((a) => {
+        pts.push({ size: 4, order: a.order, color: a.color, lat: a.startLat, lng: a.startLng });
+        pts.push({ size: 4, order: a.order, color: a.color, lat: a.endLat, lng: a.endLng });
+      });
+      const fpts = pts.filter((v, i, arr) => arr.findIndex((v2) => v2.lat === v.lat && v2.lng === v.lng) === i);
+
+      const globe = new ThreeGlobe()
+        .hexPolygonsData(countries.features).hexPolygonResolution(3).hexPolygonMargin(0.7)
+        .showAtmosphere(true).atmosphereColor('#ffffff').atmosphereAltitude(0.1)
+        .hexPolygonColor(() => 'rgba(255,255,255,0.7)')
+        .arcsData(arcs)
+        .arcStartLat((d) => d.startLat).arcStartLng((d) => d.startLng)
+        .arcEndLat((d) => d.endLat).arcEndLng((d) => d.endLng)
+        .arcColor((e) => e.color).arcAltitude((e) => e.arcAlt)
+        .arcStroke(() => [0.32, 0.28, 0.3][Math.floor(Math.random() * 3)])
+        .arcDashLength(0.9).arcDashInitialGap((e) => e.order).arcDashGap(15).arcDashAnimateTime(() => 1000)
+        .pointsData(fpts).pointColor((e) => e.color).pointsMerge(true).pointAltitude(0).pointRadius(2)
+        .ringsData([]).ringColor(() => 'rgba(255,255,255,0.7)').ringMaxRadius(3).ringPropagationSpeed(3).ringRepeatPeriod(900);
+      const mat = globe.globeMaterial();
+      mat.color = new THREE.Color('#150f2e');
+      mat.emissive = new THREE.Color('#150f2e');
+      mat.emissiveIntensity = 0.1;
+      mat.shininess = 0.9;
+
+      const group = new THREE.Group();
+      group.add(globe);
+      group.rotation.x = 0.25;
+      scene.add(group);
+
+      // ring pulses on random arc origins, like the component's interval
+      setInterval(() => {
+        const idx = new Set();
+        while (idx.size < Math.floor(arcs.length * 4 / 5)) idx.add(Math.floor(Math.random() * arcs.length));
+        globe.ringsData([...idx].map((i) => ({ lat: arcs[i].startLat, lng: arcs[i].startLng, color: arcs[i].color })));
+      }, 2000);
+
+      // drag-to-rotate + auto-rotate (replaces OrbitControls)
+      let dragging = false, lastX = 0;
+      const cv = renderer.domElement;
+      cv.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; cv.style.cursor = 'grabbing'; });
+      window.addEventListener('pointermove', (e) => { if (!dragging) return; group.rotation.y += (e.clientX - lastX) * 0.005; lastX = e.clientX; });
+      window.addEventListener('pointerup', () => { dragging = false; cv.style.cursor = 'grab'; });
+      window.addEventListener('resize', () => {
+        const w = wrap.clientWidth, h = wrap.clientHeight;
+        renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+      });
+      (function loop() {
+        if (!dragging) group.rotation.y += 0.0011;
+        renderer.render(scene, camera);
+        requestAnimationFrame(loop);
+      })();
+      return { scene, globe };
+    }
+    let attempts = 0;
+    function onFail(err) {
+      console.warn('globe init failed:', err);
+      started = false;
+      if (++attempts >= 3) { wrap.style.display = 'none'; return; }
+      setTimeout(arm, 2500); // transient CDN hiccup — retry when still near viewport
+    }
+    function arm() {
+      const obs = new IntersectionObserver((es, o) => {
+        if (es.some((e) => e.isIntersecting) && !started) {
+          o.disconnect();
+          initGlobe().catch(onFail);
+        }
+      }, { rootMargin: '300px' });
+      obs.observe(sec);
+    }
+    window.__pixelGlobeInit = () => (started ? Promise.resolve(null) : initGlobe());
+    arm();
+  })();
+
+  /* ---------- marquee ---------- */
+  (() => {
+    const items = ['FOLLOWS YOUR CURSOR', 'PIN A NOTE', 'REACTS AS YOU TYPE', 'OVERHEATS IF YOU RUSH', 'POMODORO TIMERS', 'STRETCH REMINDERS', 'REACTS WHILE YOU WORK', '12 CHARACTERS', 'CLICK-THROUGH WINDOW', 'MIT LICENSED'];
+    const html = items.map((s) => '<b>' + s + '</b>').join('');
+    document.getElementById('ticker').innerHTML = html + html; // doubled for seamless loop
+  })();
+
+  /* ---------- feature cards with pixel icons ---------- */
+  const ICONS = {
+    eye: { pal: ['', '#9a93ad', '#ece8f4', '#02fffd', '#0c0b10'], rows: [
+      '00111100', '01222210', '12234221', '12233221', '01222210', '00111100', '00000000', '00000000'] },
+    heart: { pal: ['', '#a04055', '#ff6b8a', '#ffd0da'], rows: [
+      '01100110', '12311231', '12222221', '12222221', '01222210', '00122100', '00012000', '00000000'] },
+    keys: { pal: ['', '#2a2538', '#9a93ad', '#50e488'], rows: [
+      '00000000', '11111111', '12121211', '11111111', '12212211', '11111111', '00000000', '00000000'] },
+    tomato: { pal: ['', '#7e1b20', '#e13d3d', '#50e488', '#ff8a8a'], rows: [
+      '00030000', '00333000', '01242100', '12444221', '12222221', '12222221', '01222210', '00111100'] },
+    bell: { pal: ['', '#8a6a2a', '#ffd166', '#fff0c0'], rows: [
+      '00011000', '00122100', '01232210', '01222210', '01222210', '12222221', '11111111', '00011000'] },
+    term: { pal: ['', '#2a2538', '#d97757', '#50e488'], rows: [
+      '11111111', '10000001', '13000001', '10300001', '13000001', '10222001', '10000001', '11111111'] },
+    spark: { pal: ['', '#7c4b3a', '#d97757', '#f0936f'], rows: [
+      '00010000', '00131000', '01232100', '13222231', '01232100', '00131000', '00010000', '00000000'] },
+    ghost: { pal: ['', '#5a5470', '#ece8f4', '#0c0b10'], rows: [
+      '00111100', '01222210', '12322321', '12222221', '12222221', '12222221', '12121211', '00000000'] },
+  };
+  const FEATURES = [
+    ['eye', 'Eye tracking', 'Pupils follow your cursor across the whole screen in real time.'],
+    ['heart', 'A little affection', 'Hover over a companion to send a few pixel hearts into the air.'],
+    ['keys', 'Typing reactions', 'Watch tiny code snippets appear when you type with Claude Code.'],
+    ['tomato', 'Pomodoro focus', 'Built-in focus timers with phases shown right above the pet.'],
+    ['bell', 'Alarms & nudges', 'Custom message alarms and hourly stretch reminders from your pet.'],
+    ['term', 'Reacts to you', 'Watches your cursor, heats up as you type, naps when idle.'],
+    ['spark', '12 characters', 'Switch between Claude Code, Gemini, Copilot and more with Ctrl + /.'],
+    ['ghost', 'Click-through', 'Click through the empty space around your companion.'],
+  ];
+  const cardsEl = document.getElementById('cards');
+  FEATURES.forEach(([icon, title, body]) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const cv = document.createElement('canvas');
+    cv.width = 8; cv.height = 8;
+    const ic = ICONS[icon];
+    const ictx = cv.getContext('2d');
+    ic.rows.forEach((row, y) => {
+      for (let x = 0; x < 8; x++) {
+        const idx = Number(row[x]);
+        if (idx > 0 && ic.pal[idx]) { ictx.fillStyle = ic.pal[idx]; ictx.fillRect(x, y, 1, 1); }
+      }
+    });
+    const h3 = document.createElement('h3'); h3.textContent = title;
+    const p = document.createElement('p'); p.textContent = body;
+    card.append(cv, h3, p);
+    cardsEl.appendChild(card);
+    makeComet(card, { rotateDepth: 12, translateDepth: 4, hoverScale: 1.05 });
+  });
+  makeComet(document.querySelector('.stage'), { rotateDepth: 6, translateDepth: 5, hoverScale: 1.015 });
+
+  /* ---------- copy buttons ---------- */
+  document.querySelectorAll('.copy').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const code = btn.parentElement.querySelector('code').textContent;
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = 'OK!';
+      } catch { btn.textContent = 'ERR'; }
+      setTimeout(() => { btn.textContent = 'COPY'; }, 1200);
+    });
+  });
+
+  setMascot('claudecode');
+  requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

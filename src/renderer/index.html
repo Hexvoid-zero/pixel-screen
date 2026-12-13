@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <title>Pixel Screen</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="stage">
+    <div id="timer" class="overlay hidden"></div>
+    <div id="note" class="overlay hidden"></div>
+    <div id="bubble" class="overlay hidden"></div>
+    <canvas id="sprite" width="60" height="80"></canvas>
+  </div>
+  <script src="companion.js"></script>
+</body>
+</html>

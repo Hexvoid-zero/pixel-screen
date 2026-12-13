@@ -1,0 +1,29 @@
+# dependencies / build output
+node_modules/
+dist/
+out/
+
+# dev-only scripts, render snapshots, and extracted reference frames (not shipped)
+tools/*
+!tools/make-icon.js
+.claude/
+
+# reference/promo screenshots (not ours to redistribute)
+preview.jpg
+*.mp4
+
+# misc
+*.log
+.DS_Store
+Thumbs.db
+
+.vercel
+.obsidian/
+*.canvas
+part_*.png
+reconstructed_cat.png
+extracted_code*.txt
+step_*_content.txt
+landing/cats/
+landing/chars/
+!docs/showcase.mp4

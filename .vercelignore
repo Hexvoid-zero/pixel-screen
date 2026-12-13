@@ -1,0 +1,13 @@
+node_modules
+out
+dist
+bin
+.obsidian
+.claude
+docs
+tools
+landing/cats
+landing/chars
+*.jpg
+*.canvas
+*.txt

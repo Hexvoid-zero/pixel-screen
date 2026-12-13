@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Pixel Screen</title>
+  <link rel="stylesheet" href="settings.css">
+  <script defer src="settings.js"></script>
+</head>
+<body>
+  <header>
+    <img src="icon.png" alt="" width="36">
+    <h1>Pixel Screen</h1>
+    <label class="visibility">Visible <input type="checkbox" id="visible" role="switch"></label>
+    <button id="close" aria-label="Close settings" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
+  </header>
+  <nav aria-label="Settings">
+    <button aria-controls="companion" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M8 9v3M16 9v3"/></svg>Companion</button>
+    <button aria-controls="focus" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 10v4l3 2M18 7l2-2"/></svg>Focus</button>
+    <button aria-controls="alerts" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 10a7 7 0 1 1 14 0q0 5 2 7H3q2-2 2-7M10 20q2 2 4 0"/></svg>Reminders</button>
+    <button aria-controls="system" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg>System</button>
+  </nav>
+  <main>
+    <section id="companion">
+      <div class="title"><h2>Choose a companion</h2><span>Cycle <kbd>Ctrl</kbd> <kbd>/</kbd></span></div>
+      <div id="gallery" role="group" aria-label="Companions"></div>
+      <div class="row">
+        <span>Display size</span>
+        <div class="group" id="size" role="group" aria-label="Display size">
+          <button data-value="small">Small</button><button data-value="medium">Medium</button><button data-value="large">Large</button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="corner">Screen corner</label>
+        <select id="corner">
+          <option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option>
+          <option value="top-right">Top right</option><option value="top-left">Top left</option>
+        </select>
+        <button id="resetPos" title="Return to the selected corner">Reset</button>
+      </div>
+    </section>
+    <section id="focus" hidden>
+      <h2>Pomodoro timer</h2>
+      <div class="timer">
+        <div id="phase">Ready to focus</div>
+        <div id="clock">25:00</div>
+        <button id="toggleTimer" class="primary">Start focus</button>
+      </div>
+      <label class="row">Focus length<input type="number" id="pomodoroFocusMin" min="1" max="180" required> min</label>
+      <label class="row">Break length<input type="number" id="pomodoroBreakMin" min="1" max="60" required> min</label>
+      <p>Focus and break sessions alternate until you stop the timer. Changes to the length apply to the next session.</p>
+    </section>
+    <section id="alerts" hidden>
+      <h2>Notes &amp; reminders</h2>
+      <label class="row">Your name<input id="userName" type="text" placeholder="Optional" maxlength="32"></label>
+      <label class="row">Pinned note<input id="fixedMessage" type="text" placeholder="Keep a note on screen" maxlength="90"></label>
+      <label class="row">Stretch reminder every<input type="number" id="stretchIntervalMin" min="1" max="600" required> min</label>
+      <h3>Daily reminders</h3>
+      <p>Use <code>{name}</code> to include your name in a note or message.</p>
+      <div id="reminders"></div>
+      <button id="addRem">+ Add reminder</button>
+    </section>
+    <section id="system" hidden>
+      <h2>Preferences</h2>
+      <label class="row">Open at login<input id="startOnLogin" type="checkbox" role="switch"></label>
+      <label class="row">Notification sounds<input id="soundEnabled" type="checkbox" role="switch"></label>
+      <label class="row">Sit on active text fields (beta)<input id="perchOnText" type="checkbox" role="switch"></label>
+      <label class="row">Sleep after inactivity<input id="sleepDelayMin" type="number" min="1" max="120" required> min</label>
+      <h3>Coding agents</h3>
+      <label class="row">Default agent label<select id="assistant"><option value="none">Generic</option></select></label>
+      <label class="row">Local port<input type="number" id="agentPort" min="1024" max="65535" required></label>
+      <p>Send a local request to try the working animation. Use <code>/done</code> when your task finishes.</p>
+      <code id="command"></code>
+    </section>
+  </main>
+</body>
+</html>
